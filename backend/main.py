@@ -3,7 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy import select, text
 from backend.database import engine, get_db
-from backend.models import  Event , Person , Place
+from backend.models import Event, EventPerson, Person, Place
 from backend.schemas import  EventCreate , PersonCreate , PlaceCreate
 
 app = FastAPI()
@@ -96,6 +96,20 @@ def create_person(person: PersonCreate, db: Session = Depends(get_db)):
 def list_people(db: Session = Depends(get_db)):
     people = db.scalars(select(Person)).all()
     return [{"id": p.id, "name": p.name} for p in people]
+
+
+@app.post("/events/{event_id}/people/{person_id}")
+def link_person_to_event(event_id: int, person_id: int, db: Session = Depends(get_db)):
+    if db.get(Event, event_id) is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if db.get(Person, person_id) is None:
+        raise HTTPException(status_code=404, detail="Person not found")
+    existing = db.get(EventPerson, (event_id, person_id))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Person already linked to event")
+    db.add(EventPerson(event_id=event_id, person_id=person_id))
+    db.commit()
+    return {"event_id": event_id, "person_id": person_id}
 
 
 
