@@ -9,3 +9,6 @@ class EventCreate(BaseModel):
     description: str | None = None
     year: int | None = None
     place_id: int | None = None    
+
+class PersonCreate(BaseModel):
+    name: str 

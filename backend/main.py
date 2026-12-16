@@ -3,8 +3,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy import select, text
 from backend.database import engine, get_db
-from backend.models import  Event , Place
-from backend.schemas import  EventCreate , PlaceCreate
+from backend.models import  Event , Person , Place
+from backend.schemas import  EventCreate , PersonCreate , PlaceCreate
 
 app = FastAPI()
 
@@ -83,5 +83,15 @@ def list_events(db: Session = Depends(get_db)):
         for e in events
     ]
 
+@app.post("/people")
+def create_person(person: PersonCreate, db: Session = Depends(get_db)):
+    new_person = Person(name=person.name)
+    db.add(new_person)
+    db.commit()
+    db.refresh(new_person)
+    return {"id": new_person.id, "name": new_person.name}
 
-
+@app.get("/people")
+def list_people(db: Session = Depends(get_db)):
+    people = db.scalars(select(Person)).all()
+    return [{"id": p.id, "name": p.name} for p in people]
