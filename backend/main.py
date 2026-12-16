@@ -83,5 +83,8 @@ def list_events(db: Session = Depends(get_db)):
         for e in events
     ]
 
-
+@app.get("/people")
+def list_people(db: Session = Depends(get_db)):
+    people = db.scalars(select(Person)).all()
+    return [{"id": p.id, "name": p.name} for p in people]
 
