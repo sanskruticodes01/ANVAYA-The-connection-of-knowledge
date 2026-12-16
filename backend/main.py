@@ -91,7 +91,11 @@ def create_person(person: PersonCreate, db: Session = Depends(get_db)):
     db.refresh(new_person)
     return {"id": new_person.id, "name": new_person.name}
 
+ 
 @app.get("/people")
 def list_people(db: Session = Depends(get_db)):
     people = db.scalars(select(Person)).all()
     return [{"id": p.id, "name": p.name} for p in people]
+
+
+
