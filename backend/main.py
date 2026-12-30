@@ -20,6 +20,28 @@ def health_db():
         conn.execute(text("SELECT 1"))
     return {"database": "connected"}
 
+@app.put("/people/{person_id}")
+def update_person(person_id: int, person: PersonCreate, db: Session = Depends(get_db)):
+    existing = db.get(Person, person_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Person not found")
+    existing.name = person.name
+    db.commit()
+    return {"id": existing.id, "name": existing.name}
+
+@app.delete("/people/{person_id}")
+def delete_person(person_id: int, db: Session = Depends(get_db)):
+    existing = db.get(Person, person_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Person not found")
+    links = db.scalars(select(EventPerson).where(EventPerson.person_id == person_id)).all()
+    for link in links:
+        db.delete(link)
+    db.flush()  # remove the links before the person
+    db.delete(existing)
+    db.commit()
+    return {"deleted": person_id}
+
 @app.post("/places")
 def create_place(place: PlaceCreate, db: Session = Depends(get_db)):
     new_place = Place(name=place.name)
