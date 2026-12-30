@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from sqlalchemy import select, text
+from sqlalchemy import  delete, select, text
 from backend.database import engine, get_db
 from backend.models import Event, EventPerson, Person, Place
 from backend.schemas import  EventCreate , PersonCreate , PlaceCreate
@@ -111,5 +111,29 @@ def link_person_to_event(event_id: int, person_id: int, db: Session = Depends(ge
     db.commit()
     return {"event_id": event_id, "person_id": person_id}
 
+@app.put("/events/{event_id}")
+def update_event(event_id: int, event: EventCreate, db: Session = Depends(get_db)):
+    existing = db.get(Event, event_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    existing.title = event.title
+    existing.description = event.description
+    existing.year = event.year
+    existing.place_id = event.place_id
+    db.commit()
+    return {
+        "id": existing.id,
+        "title": existing.title,
+        "year": existing.year,
+        "place_id": existing.place_id,
+    }
 
-
+@app.delete("/events/{event_id}")
+def delete_event(event_id: int, db: Session = Depends(get_db)):
+    existing = db.get(Event, event_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    db.execute(delete(EventPerson).where(EventPerson.event_id == event_id))
+    db.delete(existing)
+    db.commit()
+    return {"deleted": event_id}
